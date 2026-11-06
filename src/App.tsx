@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react'
+import { useState, useEffect, type JSX } from 'react'
 import type { Task, TaskFilter, TaskFormData } from './types/task'
 import { initialTasks } from './data/initialTasks'
 import { Header } from './components/Header'
@@ -7,9 +7,29 @@ import { TaskFilters } from './components/TaskFilters'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
 
+const STORAGE_KEY = 'study_planner_tasks'
+
 export function App(): JSX.Element {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks)
+  const [tasks, setTasks] = useState<Task[]>(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      if (stored) {
+        return JSON.parse(stored) as Task[]
+      }
+    } catch {
+      return initialTasks
+    }
+    return initialTasks
+  })
   const [filter, setFilter] = useState<TaskFilter>('all')
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+    } catch {
+      return
+    }
+  }, [tasks])
 
   const totalCount = tasks.length
   const completedCount = tasks.filter((t) => t.completed).length
