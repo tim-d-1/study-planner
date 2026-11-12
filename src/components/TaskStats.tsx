@@ -1,12 +1,14 @@
 import type { JSX } from 'react'
+import { useTaskContext } from '../hooks/useTaskContext'
+import './TaskStats.scss'
 
-interface TaskStatsProps {
-  total: number
-  completed: number
-  active: number
-}
+export function TaskStats(): JSX.Element {
+  const { tasks } = useTaskContext()
 
-export function TaskStats({ total, completed, active }: TaskStatsProps): JSX.Element {
+  const total = tasks.length
+  const completed = tasks.filter((t) => t.completed).length
+  const active = total - completed
+
   return (
     <section className="task-stats">
       <div className="task-stats__item">

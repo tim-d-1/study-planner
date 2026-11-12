@@ -1,4 +1,5 @@
 import type { JSX } from 'react'
+import './Header.scss'
 
 export function Header(): JSX.Element {
   return (

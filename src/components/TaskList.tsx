@@ -1,21 +1,12 @@
 import type { JSX } from 'react'
-import type { Task } from '../types/task'
+import { useTaskContext } from '../hooks/useTaskContext'
 import { TaskItem } from './TaskItem'
+import './TaskList.scss'
 
-interface TaskListProps {
-  tasks: Task[]
-  totalTasksCount: number
-  onToggle: (id: number) => void
-  onDelete: (id: number) => void
-}
+export function TaskList(): JSX.Element {
+  const { tasks, filter } = useTaskContext()
 
-export function TaskList({
-  tasks,
-  totalTasksCount,
-  onToggle,
-  onDelete
-}: TaskListProps): JSX.Element {
-  if (totalTasksCount === 0) {
+  if (tasks.length === 0) {
     return (
       <div className="task-list__empty">
         <p>Завдань поки немає. Додайте перше навчальне завдання.</p>
@@ -23,7 +14,13 @@ export function TaskList({
     )
   }
 
-  if (tasks.length === 0) {
+  const visibleTasks = tasks.filter((task) => {
+    if (filter === 'completed') return task.completed
+    if (filter === 'active') return !task.completed
+    return true
+  })
+
+  if (visibleTasks.length === 0) {
     return (
       <div className="task-list__empty">
         <p>За цим фільтром завдань немає.</p>
@@ -33,13 +30,8 @@ export function TaskList({
 
   return (
     <ul className="task-list">
-      {tasks.map((task) => (
-        <TaskItem
-          key={task.id}
-          task={task}
-          onToggle={onToggle}
-          onDelete={onDelete}
-        />
+      {visibleTasks.map((task) => (
+        <TaskItem key={task.id} task={task} />
       ))}
     </ul>
   )

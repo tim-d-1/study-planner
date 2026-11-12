@@ -1,32 +1,52 @@
 import { useState, type JSX, type FormEvent, type ChangeEvent } from 'react'
-import type { Priority, TaskFormData } from '../types/task'
+import type { Priority, Task, TaskFormData } from '../types/task'
+import { useTaskContext } from '../hooks/useTaskContext'
+import './TaskForm.scss'
 
-interface TaskFormProps {
-  onAddTask: (data: TaskFormData) => void
+interface TaskFormInnerProps {
+  editingTask: Task | null
+  onAdd: (data: TaskFormData) => void
+  onUpdate: (id: number, data: TaskFormData) => void
+  onCancel: () => void
+  onValidationError: (msg: string) => void
 }
 
-export function TaskForm({ onAddTask }: TaskFormProps): JSX.Element {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('')
-  const [priority, setPriority] = useState<Priority>('medium')
+function TaskFormInner({
+  editingTask,
+  onAdd,
+  onUpdate,
+  onCancel,
+  onValidationError
+}: TaskFormInnerProps): JSX.Element {
+  const [title, setTitle] = useState(editingTask ? editingTask.title : '')
+  const [description, setDescription] = useState(editingTask ? editingTask.description : '')
+  const [category, setCategory] = useState(editingTask ? editingTask.category : '')
+  const [priority, setPriority] = useState<Priority>(editingTask ? editingTask.priority : 'medium')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     if (!title.trim()) {
-      setError('Назва завдання є обов’язковою')
+      const errorMsg = 'Назва завдання є обов’язковою'
+      setError(errorMsg)
+      onValidationError(errorMsg)
       return
     }
 
-    onAddTask({
+    const payload: TaskFormData = {
       title: title.trim(),
       description: description.trim(),
       category: category.trim() || 'Загальне',
       priority
-    })
+    }
 
+    if (editingTask) {
+      onUpdate(editingTask.id, payload)
+      return
+    }
+
+    onAdd(payload)
     setTitle('')
     setDescription('')
     setCategory('')
@@ -42,8 +62,13 @@ export function TaskForm({ onAddTask }: TaskFormProps): JSX.Element {
   }
 
   return (
-    <form className="task-form" onSubmit={handleSubmit}>
-      <h2 className="task-form__heading">Додати нове завдання</h2>
+    <form
+      className={`task-form ${editingTask ? 'task-form--editing' : ''}`}
+      onSubmit={handleSubmit}
+    >
+      <h2 className="task-form__heading">
+        {editingTask ? 'Редагувати завдання' : 'Додати нове завдання'}
+      </h2>
 
       <div className="task-form__field">
         <label htmlFor="task-title" className="task-form__label">
@@ -105,9 +130,35 @@ export function TaskForm({ onAddTask }: TaskFormProps): JSX.Element {
         </div>
       </div>
 
-      <button type="submit" className="task-form__submit">
-        Додати
-      </button>
+      <div className="task-form__actions">
+        <button type="submit" className="task-form__submit">
+          {editingTask ? 'Зберегти зміни' : 'Додати'}
+        </button>
+        {editingTask && (
+          <button
+            type="button"
+            className="task-form__cancel"
+            onClick={onCancel}
+          >
+            Скасувати
+          </button>
+        )}
+      </div>
     </form>
+  )
+}
+
+export function TaskForm(): JSX.Element {
+  const { editingTask, addTask, updateTask, cancelEdit, showToast } = useTaskContext()
+
+  return (
+    <TaskFormInner
+      key={editingTask ? editingTask.id : 'create'}
+      editingTask={editingTask}
+      onAdd={addTask}
+      onUpdate={updateTask}
+      onCancel={cancelEdit}
+      onValidationError={(msg) => showToast(msg, 'error')}
+    />
   )
 }

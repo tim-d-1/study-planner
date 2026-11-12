@@ -1,0 +1,48 @@
+@use '../styles/variables' as *;
+
+.task-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  &__group {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  &__btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid $color-border;
+    border-radius: 4px;
+    background: $color-surface;
+    cursor: pointer;
+
+    &--active {
+      border-color: $color-primary;
+      background: $color-primary;
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+
+  &__action-btn {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid $color-border;
+    border-radius: 4px;
+    background: $color-surface;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &--danger {
+      border-color: $color-danger;
+      color: $color-danger;
+    }
+  }
+}

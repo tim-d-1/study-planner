@@ -1,44 +1,58 @@
 import type { JSX } from 'react'
-import type { TaskFilter } from '../types/task'
+import { useTaskContext } from '../hooks/useTaskContext'
+import './TaskFilters.scss'
 
-interface TaskFiltersProps {
-  currentFilter: TaskFilter
-  onFilterChange: (filter: TaskFilter) => void
-}
+export function TaskFilters(): JSX.Element {
+  const { filter, setFilter, requestClearCompleted, resetTasks } = useTaskContext()
 
-export function TaskFilters({
-  currentFilter,
-  onFilterChange
-}: TaskFiltersProps): JSX.Element {
   return (
     <div className="task-filters">
-      <button
-        type="button"
-        className={`task-filters__btn ${
-          currentFilter === 'all' ? 'task-filters__btn--active' : ''
-        }`}
-        onClick={() => onFilterChange('all')}
-      >
-        Всі
-      </button>
-      <button
-        type="button"
-        className={`task-filters__btn ${
-          currentFilter === 'active' ? 'task-filters__btn--active' : ''
-        }`}
-        onClick={() => onFilterChange('active')}
-      >
-        Не виконані
-      </button>
-      <button
-        type="button"
-        className={`task-filters__btn ${
-          currentFilter === 'completed' ? 'task-filters__btn--active' : ''
-        }`}
-        onClick={() => onFilterChange('completed')}
-      >
-        Виконані
-      </button>
+      <div className="task-filters__group">
+        <button
+          type="button"
+          className={`task-filters__btn ${
+            filter === 'all' ? 'task-filters__btn--active' : ''
+          }`}
+          onClick={() => setFilter('all')}
+        >
+          Всі
+        </button>
+        <button
+          type="button"
+          className={`task-filters__btn ${
+            filter === 'active' ? 'task-filters__btn--active' : ''
+          }`}
+          onClick={() => setFilter('active')}
+        >
+          Не виконані
+        </button>
+        <button
+          type="button"
+          className={`task-filters__btn ${
+            filter === 'completed' ? 'task-filters__btn--active' : ''
+          }`}
+          onClick={() => setFilter('completed')}
+        >
+          Виконані
+        </button>
+      </div>
+
+      <div className="task-filters__actions">
+        <button
+          type="button"
+          className="task-filters__action-btn task-filters__action-btn--danger"
+          onClick={requestClearCompleted}
+        >
+          Очистити виконані
+        </button>
+        <button
+          type="button"
+          className="task-filters__action-btn"
+          onClick={resetTasks}
+        >
+          Скинути дані
+        </button>
+      </div>
     </div>
   )
 }

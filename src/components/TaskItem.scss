@@ -1,0 +1,112 @@
+@use '../styles/variables' as *;
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: 4px;
+
+  &--completed {
+    background: #f1f5f9;
+    opacity: 0.75;
+  }
+
+  &--pending-delete {
+    opacity: 0.55;
+    border-style: dashed;
+    border-color: $color-warning;
+    background: #fffbeb;
+  }
+
+  &__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex: 1;
+  }
+
+  &__checkbox {
+    margin-top: 0.3rem;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 600;
+
+    &--completed {
+      text-decoration: line-through;
+      color: $color-text-muted;
+    }
+  }
+
+  &__pending-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $color-warning;
+  }
+
+  &__description {
+    font-size: 0.9rem;
+    color: $color-text-muted;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: $color-text-muted;
+    margin-top: 0.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  &__edit-btn {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid $color-primary;
+    border-radius: 4px;
+    background: transparent;
+    color: $color-primary;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__delete-btn {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid $color-danger;
+    border-radius: 4px;
+    background: transparent;
+    color: $color-danger;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}

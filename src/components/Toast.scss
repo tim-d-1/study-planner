@@ -1,0 +1,94 @@
+@use '../styles/variables' as *;
+
+@keyframes toast-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  min-width: 280px;
+  max-width: 400px;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-left: 4px solid $color-primary;
+  border-radius: 4px;
+  z-index: 1000;
+  overflow: hidden;
+
+  &--success {
+    border-left-color: $color-success;
+  }
+
+  &--warning {
+    border-left-color: $color-warning;
+  }
+
+  &--error {
+    border-left-color: $color-danger;
+  }
+
+  &--info {
+    border-left-color: $color-primary;
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+
+  &__text {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: $color-text;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  &__undo-btn {
+    padding: 0.25rem 0.625rem;
+    border: 1px solid $color-primary;
+    border-radius: 4px;
+    background: $color-primary;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  &__close-btn {
+    border: none;
+    background: transparent;
+    color: $color-text-muted;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0.125rem 0.25rem;
+  }
+
+  &__progress-track {
+    height: 4px;
+    width: 100%;
+    background: #e2e8f0;
+  }
+
+  &__progress-fill {
+    height: 100%;
+    background: $color-warning;
+    animation: toast-countdown 5s linear forwards;
+  }
+}

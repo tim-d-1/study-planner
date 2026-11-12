@@ -1,0 +1,17 @@
+@use '../styles/variables' as *;
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+
+  &__empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    background: $color-surface;
+    border: 1px dashed $color-border;
+    border-radius: 4px;
+    color: $color-text-muted;
+  }
+}

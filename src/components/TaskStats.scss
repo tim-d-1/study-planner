@@ -1,0 +1,26 @@
+@use '../styles/variables' as *;
+
+.task-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: 4px;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  &__label {
+    color: $color-text-muted;
+  }
+
+  &__value {
+    font-weight: 700;
+  }
+}
