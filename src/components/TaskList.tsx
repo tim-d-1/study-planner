@@ -4,12 +4,24 @@ import { TaskItem } from './TaskItem'
 import './TaskList.scss'
 
 export function TaskList(): JSX.Element {
-  const { tasks, filter } = useTaskContext()
+  const { tasks, filter, isLoading, error, refetch } = useTaskContext()
 
-  if (tasks.length === 0) {
+  if (isLoading) {
     return (
-      <div className="task-list__empty">
-        <p>Завдань поки немає. Додайте перше навчальне завдання.</p>
+      <div className="task-list__loading">
+        <div className="task-list__spinner" />
+        <p>Завантаження завдань через REST API...</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="task-list__error">
+        <p className="task-list__error-message">{error}</p>
+        <button type="button" className="task-list__retry-btn" onClick={refetch}>
+          Спробувати ще
+        </button>
       </div>
     )
   }
@@ -23,7 +35,7 @@ export function TaskList(): JSX.Element {
   if (visibleTasks.length === 0) {
     return (
       <div className="task-list__empty">
-        <p>За цим фільтром завдань немає.</p>
+        <p>Завдань не знайдено.</p>
       </div>
     )
   }

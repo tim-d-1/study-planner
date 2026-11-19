@@ -1,0 +1,50 @@
+@use '../styles/variables' as *;
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: 4px;
+
+  &__info {
+    font-size: 0.9rem;
+    color: $color-text-muted;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__btn {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid $color-border;
+    border-radius: 4px;
+    background: $color-surface;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &--active {
+      border-color: $color-primary;
+      background: $color-primary;
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+
+  &__pages {
+    display: flex;
+    gap: 0.25rem;
+  }
+}

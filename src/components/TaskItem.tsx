@@ -14,24 +14,15 @@ const PRIORITY_LABELS: Record<Task['priority'], string> = {
 }
 
 export function TaskItem({ task }: TaskItemProps): JSX.Element {
-  const { toggleTask, startEdit, requestDelete, pendingAction } = useTaskContext()
-
-  const isPendingDelete =
-    (pendingAction?.kind === 'delete' && pendingAction.taskId === task.id) ||
-    (pendingAction?.kind === 'clearCompleted' && pendingAction.taskIds.includes(task.id))
+  const { toggleTask, startEdit, setDeletingTask, setSelectedTaskId } = useTaskContext()
 
   return (
-    <li
-      className={`task-item ${task.completed ? 'task-item--completed' : ''} ${
-        isPendingDelete ? 'task-item--pending-delete' : ''
-      }`}
-    >
+    <li className={`task-item ${task.completed ? 'task-item--completed' : ''}`}>
       <div className="task-item__main">
         <input
           type="checkbox"
           className="task-item__checkbox"
           checked={task.completed}
-          disabled={isPendingDelete}
           onChange={() => toggleTask(task.id)}
           aria-label={task.completed ? 'Позначити як невиконане' : 'Позначити як виконане'}
         />
@@ -40,10 +31,6 @@ export function TaskItem({ task }: TaskItemProps): JSX.Element {
           <h3 className={`task-item__title ${task.completed ? 'task-item__title--completed' : ''}`}>
             {task.title}
           </h3>
-
-          {isPendingDelete && (
-            <span className="task-item__pending-label">Буде видалено...</span>
-          )}
 
           {task.description && (
             <p className="task-item__description">{task.description}</p>
@@ -62,8 +49,14 @@ export function TaskItem({ task }: TaskItemProps): JSX.Element {
       <div className="task-item__actions">
         <button
           type="button"
+          className="task-item__details-btn"
+          onClick={() => setSelectedTaskId(task.id)}
+        >
+          Деталі
+        </button>
+        <button
+          type="button"
           className="task-item__edit-btn"
-          disabled={isPendingDelete}
           onClick={() => startEdit(task)}
         >
           Редагувати
@@ -71,8 +64,7 @@ export function TaskItem({ task }: TaskItemProps): JSX.Element {
         <button
           type="button"
           className="task-item__delete-btn"
-          disabled={isPendingDelete}
-          onClick={() => requestDelete(task.id)}
+          onClick={() => setDeletingTask(task)}
         >
           Видалити
         </button>

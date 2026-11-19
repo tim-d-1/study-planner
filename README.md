@@ -1,24 +1,36 @@
-# Study Planner (Lab 09)
+# Study Planner (Lab 10)
 
-Навчальний застосунок для планування навчальних завдань, розширений у межах Лабораторної роботи №9 із застосуванням Context API, `useReducer`, `useEffect` та власних хуків (Custom Hooks).
+Навчальний застосунок для планування навчальних завдань, розширений у межах Лабораторної роботи №10 із інтеграцією REST API, реалізацією API layer, Repository Pattern, пагінації, асинхронних станів та скасування HTTP-запитів через AbortController.
 
 ## Технологічний стек
 
 - React 19
 - TypeScript 5
 - Vite 6
-- SCSS (BEM, модульне розділення за компонентами)
+- SCSS (BEM)
 - ESLint 9
+- DummyJSON Todos API (`https://dummyjson.com/todos`)
 
-## Архітектура та нові можливості
+## Архітектура та функціонал
 
-- `src/reducers/taskReducer.ts`: чистий reducer для керування станом завдань (`add`, `toggle`, `update`, `requestDelete`, `confirmDelete`, `undoDelete`, `requestClearCompleted`, `confirmClearCompleted`, `undoClearCompleted`, `reset`, `syncFromStorage`)
-- `src/context/TaskContext.tsx`: `TaskContext` та `TaskProvider` з ініціалізацією `tasks` з `localStorage`, побічними ефектами синхронізації зі сховищем, синхронізацією `document.title`, обробкою 5-секундного таймера Undoable Delete та міжканальною `storage`-синхронізацією
-- `src/hooks/useTaskContext.ts`: кастомний хук доступу до контексту з перевіркою наявності `TaskProvider`
-- `src/hooks/useLocalStorage.ts`: універсальний кастомний хук для збереження стану в `localStorage` (використовується для активного фільтра)
-- `src/components/TaskForm.tsx`: підтримка створення та редагування існуючого завдання
-- `src/components/Toast.tsx`: власний компонент сповіщень з візуальним 5-секундним прогрес-баром та кнопкою скасування («Undo»)
-- `src/components/TaskFilters.tsx`: фільтри («Всі», «Не виконані», «Виконані»), кнопки «Очистити виконані» (з undo-flow) та «Скинути дані»
+- `src/api/httpClient.ts`: базовий HTTP-клієнт над Fetch API з підтримкою базового URL із змінних оточення, централізованою обробкою помилок (`HttpError`), автоматичним парсингом JSON та підтримкою `AbortSignal`.
+- `src/repositories/taskRepository.ts`: реалізація Repository Pattern для роботи з задачами (`getAll`, `getById`, `create`, `update`, `delete`). Виконує маппінг між DTO (`ApiTodo`) та доменною моделлю (`Task`), приховує деталі ендпоінтів від UI.
+- `src/context/TaskContext.tsx`: провайдер для координації server state та UI-стану, оптимістичного оновлення статусу виконання, синхронізації `document.title` та керування сповіщеннями.
+- `src/components/TaskList.tsx`: відображення списку з обробкою станів: Loading (спінер), Error (повідомлення з кнопкою «Спробувати ще»), Empty («Завдань не знайдено») та Success.
+- `src/components/TaskDetailsModal.tsx`: модальне вікно для перегляду деталей окремого завдання через `taskRepository.getById(id)` з можливістю скасування запиту через `AbortController`.
+- `src/components/ConfirmDeleteModal.tsx`: модальне вікно підтвердження видалення завдання (без використання системного `alert`).
+- `src/components/Pagination.tsx`: компонент пагінації з автоматичним скасуванням незавершеного попереднього запиту при перемиканні сторінок.
+- `src/components/TaskFilters.tsx`: фільтрація за статусом та поле швидкого пошуку із вбудованим debounce.
+- `src/components/TaskForm.tsx`: форма додавання та редагування завдань з валідацією та індикатором збереження.
+- `src/components/Toast.tsx`: спливаючі повідомлення для інформування про успішні операції та помилки.
+
+## Змінні середовища
+
+Файл `.env` (створюється локально на основі `.env.example`):
+
+```env
+VITE_API_URL=https://dummyjson.com
+```
 
 ## Команди для запуску
 

@@ -5,8 +5,8 @@ import './TaskForm.scss'
 
 interface TaskFormInnerProps {
   editingTask: Task | null
-  onAdd: (data: TaskFormData) => void
-  onUpdate: (id: number, data: TaskFormData) => void
+  onAdd: (data: TaskFormData) => Promise<boolean>
+  onUpdate: (id: number, data: TaskFormData) => Promise<boolean>
   onCancel: () => void
   onValidationError: (msg: string) => void
 }
@@ -23,8 +23,9 @@ function TaskFormInner({
   const [category, setCategory] = useState(editingTask ? editingTask.category : '')
   const [priority, setPriority] = useState<Priority>(editingTask ? editingTask.priority : 'medium')
   const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     if (!title.trim()) {
@@ -41,17 +42,26 @@ function TaskFormInner({
       priority
     }
 
+    setIsSubmitting(true)
+
     if (editingTask) {
-      onUpdate(editingTask.id, payload)
+      const success = await onUpdate(editingTask.id, payload)
+      setIsSubmitting(false)
+      if (success) {
+        setError(null)
+      }
       return
     }
 
-    onAdd(payload)
-    setTitle('')
-    setDescription('')
-    setCategory('')
-    setPriority('medium')
-    setError(null)
+    const success = await onAdd(payload)
+    setIsSubmitting(false)
+    if (success) {
+      setTitle('')
+      setDescription('')
+      setCategory('')
+      setPriority('medium')
+      setError(null)
+    }
   }
 
   const handleTitleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -80,6 +90,7 @@ function TaskFormInner({
           className={`task-form__input ${error ? 'task-form__input--error' : ''}`}
           placeholder="Введіть назву завдання"
           value={title}
+          disabled={isSubmitting}
           onChange={handleTitleChange}
         />
         {error && <span className="task-form__error">{error}</span>}
@@ -94,6 +105,7 @@ function TaskFormInner({
           className="task-form__textarea"
           placeholder="Введіть опис завдання"
           value={description}
+          disabled={isSubmitting}
           onChange={(e) => setDescription(e.target.value)}
         />
       </div>
@@ -109,6 +121,7 @@ function TaskFormInner({
             className="task-form__input"
             placeholder="Введіть категорію"
             value={category}
+            disabled={isSubmitting}
             onChange={(e) => setCategory(e.target.value)}
           />
         </div>
@@ -121,6 +134,7 @@ function TaskFormInner({
             id="task-priority"
             className="task-form__select"
             value={priority}
+            disabled={isSubmitting}
             onChange={(e) => setPriority(e.target.value as Priority)}
           >
             <option value="low">Низький</option>
@@ -131,13 +145,22 @@ function TaskFormInner({
       </div>
 
       <div className="task-form__actions">
-        <button type="submit" className="task-form__submit">
-          {editingTask ? 'Зберегти зміни' : 'Додати'}
+        <button
+          type="submit"
+          className="task-form__submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting
+            ? 'Збереження...'
+            : editingTask
+              ? 'Зберегти зміни'
+              : 'Додати'}
         </button>
         {editingTask && (
           <button
             type="button"
             className="task-form__cancel"
+            disabled={isSubmitting}
             onClick={onCancel}
           >
             Скасувати
@@ -149,13 +172,13 @@ function TaskFormInner({
 }
 
 export function TaskForm(): JSX.Element {
-  const { editingTask, addTask, updateTask, cancelEdit, showToast } = useTaskContext()
+  const { editingTask, createTask, updateTask, cancelEdit, showToast } = useTaskContext()
 
   return (
     <TaskFormInner
       key={editingTask ? editingTask.id : 'create'}
       editingTask={editingTask}
-      onAdd={addTask}
+      onAdd={createTask}
       onUpdate={updateTask}
       onCancel={cancelEdit}
       onValidationError={(msg) => showToast(msg, 'error')}

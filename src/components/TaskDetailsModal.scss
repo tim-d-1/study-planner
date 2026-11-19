@@ -1,0 +1,111 @@
+@use '../styles/variables' as *;
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-content {
+  background: $color-surface;
+  border-radius: 6px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid $color-border;
+  }
+
+  &__title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  &__close-btn {
+    border: none;
+    background: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: $color-text-muted;
+  }
+
+  &__body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__field-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $color-text-muted;
+    text-transform: uppercase;
+  }
+
+  &__field-value {
+    font-size: 0.95rem;
+    color: $color-text;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid $color-border;
+    background: $color-bg;
+  }
+
+  &__btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid $color-border;
+    border-radius: 4px;
+    background: $color-surface;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-weight: 500;
+
+    &--primary {
+      border-color: $color-primary;
+      background: $color-primary;
+      color: #ffffff;
+    }
+
+    &--danger {
+      border-color: $color-danger;
+      background: $color-danger;
+      color: #ffffff;
+    }
+  }
+
+  &__loading,
+  &__error {
+    padding: 2rem 1rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
