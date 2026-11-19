@@ -1,5 +1,4 @@
 import {
-  useReducer,
   useState,
   useEffect,
   useCallback,
@@ -7,136 +6,47 @@ import {
   type ReactNode,
   type JSX
 } from 'react'
-import type {
-  Task,
-  TaskFilter,
-  TaskFormData,
-  TaskState,
-  ToastMessage,
-  ToastType
-} from '../types/task'
-import { initialTasks } from '../data/initialTasks'
-import { taskReducer } from '../reducers/taskReducer'
+import type { Task, TaskFilter, TaskFormData, ToastMessage, ToastType } from '../types/task'
+import { taskRepository } from '../repositories/taskRepository'
+import { isAbortError } from '../api/httpClient'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useDebounce } from '../hooks/useDebounce'
 import { TaskContext, type TaskContextValue } from './taskContextDef'
 
-const TASKS_STORAGE_KEY = 'study_planner_tasks'
 const FILTER_STORAGE_KEY = 'study_planner_filter'
-const UNDO_TIMEOUT_MS = 5000
+const PAGE_SIZE = 10
 const TOAST_DURATION_MS = 3000
-
-function loadInitialTaskState(fallback: Task[]): TaskState {
-  try {
-    const raw = localStorage.getItem(TASKS_STORAGE_KEY)
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw)
-      if (Array.isArray(parsed)) {
-        return {
-          tasks: parsed as Task[],
-          pendingAction: null
-        }
-      }
-    }
-  } catch {
-    return {
-      tasks: fallback,
-      pendingAction: null
-    }
-  }
-  return {
-    tasks: fallback,
-    pendingAction: null
-  }
-}
 
 interface TaskProviderProps {
   children: ReactNode
 }
 
 export function TaskProvider({ children }: TaskProviderProps): JSX.Element {
-  const [state, dispatch] = useReducer(taskReducer, initialTasks, loadInitialTaskState)
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [total, setTotal] = useState<number>(0)
+  const [page, setPage] = useState<number>(1)
+  const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string | null>(null)
+  const [fetchTrigger, setFetchTrigger] = useState<number>(0)
+
+  const [searchQuery, setSearchQuery] = useState<string>('')
+  const debouncedSearchQuery = useDebounce(searchQuery, 400)
   const [filter, setFilter] = useLocalStorage<TaskFilter>(FILTER_STORAGE_KEY, 'all')
+
   const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
   const [toast, setToast] = useState<ToastMessage | null>(null)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(state.tasks))
-    } catch {
-      return
-    }
-  }, [state.tasks])
+  const limit = PAGE_SIZE
+  const totalPages = Math.max(1, Math.ceil(total / limit))
 
-  useEffect(() => {
-    const activeCount = state.tasks.filter((task) => !task.completed).length
-    document.title = `Study Planner — ${activeCount} active tasks`
-  }, [state.tasks])
-
-  useEffect(() => {
-    if (!state.pendingAction) {
-      return
-    }
-
-    const kind = state.pendingAction.kind
-    const timerId = setTimeout(() => {
-      if (kind === 'delete') {
-        dispatch({ type: 'confirmDelete' })
-        setToast({
-          id: Date.now(),
-          text: 'Завдання остаточно видалено',
-          type: 'info',
-          duration: TOAST_DURATION_MS
-        })
-      } else {
-        dispatch({ type: 'confirmClearCompleted' })
-        setToast({
-          id: Date.now(),
-          text: 'Виконані завдання остаточно видалено',
-          type: 'info',
-          duration: TOAST_DURATION_MS
-        })
-      }
-    }, UNDO_TIMEOUT_MS)
-
-    return () => clearTimeout(timerId)
-  }, [state.pendingAction])
-
-  useEffect(() => {
-    if (!toast || toast.undoable) {
-      return
-    }
-
-    const timerId = setTimeout(() => {
-      setToast(null)
-    }, toast.duration ?? TOAST_DURATION_MS)
-
-    return () => clearTimeout(timerId)
-  }, [toast])
-
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === TASKS_STORAGE_KEY && event.newValue) {
-        try {
-          const parsed: unknown = JSON.parse(event.newValue)
-          if (Array.isArray(parsed)) {
-            dispatch({ type: 'syncFromStorage', payload: parsed as Task[] })
-          }
-        } catch {
-          return
-        }
-      }
-    }
-
-    window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
-  }, [])
-
-  const showToast = useCallback((text: string, type: ToastType = 'info') => {
+  const showToast = useCallback((text: string, type: ToastType = 'info', duration: number = TOAST_DURATION_MS) => {
     setToast({
       id: Date.now(),
       text,
       type,
-      duration: TOAST_DURATION_MS
+      duration
     })
   }, [])
 
@@ -144,70 +54,146 @@ export function TaskProvider({ children }: TaskProviderProps): JSX.Element {
     setToast(null)
   }, [])
 
-  const addTask = useCallback(
-    (data: TaskFormData) => {
-      dispatch({ type: 'add', payload: data })
-      showToast('Завдання створено', 'success')
+  useEffect(() => {
+    if (!toast) {
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setToast(null)
+    }, toast.duration || TOAST_DURATION_MS)
+
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [toast])
+
+  const refetch = useCallback(() => {
+    setFetchTrigger((prev) => prev + 1)
+  }, [])
+
+  const handleSetSearchQuery = useCallback((query: string) => {
+    setSearchQuery(query)
+    setPage(1)
+  }, [])
+
+  const handleSetPage = useCallback((newPage: number) => {
+    setPage(newPage)
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setIsLoading(true)
+    setError(null)
+
+    const skip = (page - 1) * limit
+
+    taskRepository
+      .getAll({
+        limit,
+        skip,
+        q: debouncedSearchQuery,
+        signal: controller.signal
+      })
+      .then((result) => {
+        setTasks(result.tasks)
+        setTotal(result.total)
+        setIsLoading(false)
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err)) {
+          return
+        }
+        setError('Помилка завантаження. Перевірте з’єднання із сервером.')
+        setIsLoading(false)
+      })
+
+    return () => {
+      controller.abort()
+    }
+  }, [page, limit, debouncedSearchQuery, fetchTrigger])
+
+  useEffect(() => {
+    const activeCount = tasks.filter((t) => !t.completed).length
+    document.title = `Study Planner — ${activeCount} active`
+  }, [tasks])
+
+  const createTask = useCallback(
+    async (data: TaskFormData): Promise<boolean> => {
+      try {
+        const created = await taskRepository.create(data)
+        setTasks((prev) => [created, ...prev])
+        setTotal((prev) => prev + 1)
+        showToast('Завдання успішно створено', 'success')
+        return true
+      } catch {
+        showToast('Не вдалося створити завдання', 'error')
+        return false
+      }
     },
     [showToast]
   )
 
   const updateTask = useCallback(
-    (id: number, data: TaskFormData) => {
-      dispatch({ type: 'update', payload: { id, data } })
-      setEditingTask(null)
-      showToast('Завдання оновлено', 'success')
+    async (id: number, data: TaskFormData): Promise<boolean> => {
+      try {
+        const updated = await taskRepository.update(id, data)
+        setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)))
+        setEditingTask(null)
+        showToast('Завдання успішно оновлено', 'success')
+        return true
+      } catch {
+        showToast('Не вдалося оновити завдання', 'error')
+        return false
+      }
     },
     [showToast]
   )
 
-  const toggleTask = useCallback((id: number) => {
-    dispatch({ type: 'toggle', payload: id })
-  }, [])
+  const toggleTask = useCallback(
+    async (id: number): Promise<void> => {
+      const target = tasks.find((t) => t.id === id)
+      if (!target) {
+        return
+      }
 
-  const requestDelete = useCallback((id: number) => {
-    setEditingTask((current) => (current?.id === id ? null : current))
-    dispatch({ type: 'requestDelete', payload: id })
-    setToast({
-      id: Date.now(),
-      text: 'Завдання буде видалено',
-      type: 'warning',
-      duration: UNDO_TIMEOUT_MS,
-      undoable: true
-    })
-  }, [])
+      const originalCompleted = target.completed
+      const nextCompleted = !originalCompleted
 
-  const undoDelete = useCallback(() => {
-    if (state.pendingAction?.kind === 'delete') {
-      dispatch({ type: 'undoDelete' })
-      showToast('Видалення скасовано', 'info')
-    } else if (state.pendingAction?.kind === 'clearCompleted') {
-      dispatch({ type: 'undoClearCompleted' })
-      showToast('Очищення скасовано', 'info')
-    }
-  }, [state.pendingAction, showToast])
+      setTasks((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, completed: nextCompleted } : t))
+      )
 
-  const requestClearCompleted = useCallback(() => {
-    const hasCompleted = state.tasks.some((task) => task.completed)
-    if (!hasCompleted) {
-      showToast('Немає виконаних завдань для очищення', 'error')
-      return
-    }
-    dispatch({ type: 'requestClearCompleted' })
-    setToast({
-      id: Date.now(),
-      text: 'Виконані завдання буде видалено',
-      type: 'warning',
-      duration: UNDO_TIMEOUT_MS,
-      undoable: true
-    })
-  }, [state.tasks, showToast])
+      try {
+        await taskRepository.update(id, { completed: nextCompleted })
+        showToast(
+          nextCompleted ? 'Завдання позначено як виконане' : 'Завдання позначено як активне',
+          'success'
+        )
+      } catch {
+        setTasks((prev) =>
+          prev.map((t) => (t.id === id ? { ...t, completed: originalCompleted } : t))
+        )
+        showToast('Помилка оновлення статусу завдання', 'error')
+      }
+    },
+    [tasks, showToast]
+  )
 
-  const resetTasks = useCallback(() => {
-    setEditingTask(null)
-    dispatch({ type: 'reset', payload: initialTasks })
-    showToast('Дані скинуто до початкових', 'info')
-  }, [showToast])
+  const confirmDelete = useCallback(
+    async (id: number): Promise<void> => {
+      try {
+        await taskRepository.delete(id)
+        setTasks((prev) => prev.filter((t) => t.id !== id))
+        setTotal((prev) => Math.max(0, prev - 1))
+        setDeletingTask(null)
+        showToast('Завдання успішно видалено', 'info')
+      } catch {
+        showToast('Не вдалося видалити завдання', 'error')
+      }
+    },
+    [showToast]
+  )
 
   const startEdit = useCallback((task: Task) => {
     setEditingTask(task)
@@ -217,46 +203,66 @@ export function TaskProvider({ children }: TaskProviderProps): JSX.Element {
     setEditingTask(null)
   }, [])
 
-  const value = useMemo<TaskContextValue>(
+  const contextValue = useMemo<TaskContextValue>(
     () => ({
-      tasks: state.tasks,
+      tasks,
+      total,
+      page,
+      limit,
+      totalPages,
+      setPage: handleSetPage,
+      isLoading,
+      error,
+      refetch,
+      searchQuery,
+      setSearchQuery: handleSetSearchQuery,
       filter,
       setFilter,
       editingTask,
-      pendingAction: state.pendingAction,
-      toast,
-      addTask,
-      updateTask,
-      toggleTask,
-      requestDelete,
-      undoDelete,
-      requestClearCompleted,
-      resetTasks,
       startEdit,
       cancelEdit,
+      selectedTaskId,
+      setSelectedTaskId,
+      deletingTask,
+      setDeletingTask,
+      toast,
       showToast,
-      dismissToast
+      dismissToast,
+      createTask,
+      updateTask,
+      toggleTask,
+      confirmDelete
     }),
     [
-      state.tasks,
-      state.pendingAction,
+      tasks,
+      total,
+      page,
+      limit,
+      totalPages,
+      handleSetPage,
+      isLoading,
+      error,
+      refetch,
+      searchQuery,
+      handleSetSearchQuery,
       filter,
       setFilter,
       editingTask,
-      toast,
-      addTask,
-      updateTask,
-      toggleTask,
-      requestDelete,
-      undoDelete,
-      requestClearCompleted,
-      resetTasks,
       startEdit,
       cancelEdit,
+      selectedTaskId,
+      setSelectedTaskId,
+      deletingTask,
+      setDeletingTask,
+      toast,
       showToast,
-      dismissToast
+      dismissToast,
+      createTask,
+      updateTask,
+      toggleTask,
+      confirmDelete
     ]
   )
 
-  return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>
+  return <TaskContext.Provider value={contextValue}>{children}</TaskContext.Provider>
 }
