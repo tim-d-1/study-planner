@@ -24,12 +24,45 @@ export function isAbortError(error: unknown): boolean {
   return false
 }
 
+const STORAGE_TOKEN_KEY = 'study_planner_token'
+
 class HttpClient {
   private baseUrl: string
+  private token: string | null = null
 
   constructor(baseUrl?: string) {
     const raw = baseUrl || import.meta.env.VITE_API_URL || 'https://dummyjson.com'
     this.baseUrl = raw.replace(/\/+$/, '')
+    try {
+      this.token = localStorage.getItem(STORAGE_TOKEN_KEY)
+    } catch {
+      this.token = null
+    }
+  }
+
+  public setToken(token: string | null): void {
+    this.token = token
+    try {
+      if (token) {
+        localStorage.setItem(STORAGE_TOKEN_KEY, token)
+      } else {
+        localStorage.removeItem(STORAGE_TOKEN_KEY)
+      }
+    } catch {
+      return
+    }
+  }
+
+  public getToken(): string | null {
+    if (this.token) {
+      return this.token
+    }
+    try {
+      this.token = localStorage.getItem(STORAGE_TOKEN_KEY)
+      return this.token
+    } catch {
+      return null
+    }
   }
 
   private buildUrl(endpoint: string, params?: Record<string, string | number | boolean | undefined>): string {
@@ -54,6 +87,11 @@ class HttpClient {
     const mergedHeaders: HeadersInit = {
       Accept: 'application/json',
       ...headers
+    }
+
+    const currentToken = this.getToken()
+    if (currentToken && !(mergedHeaders as Record<string, string>)['Authorization']) {
+      ;(mergedHeaders as Record<string, string>)['Authorization'] = `Bearer ${currentToken}`
     }
 
     let finalBody: BodyInit | undefined = undefined

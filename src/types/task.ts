@@ -10,6 +10,8 @@ export interface Task {
   priority: Priority
   category: string
   userId?: number
+  createdBy: string
+  createdAt: string
 }
 
 export interface TaskFormData {
@@ -26,4 +28,14 @@ export interface ToastMessage {
   text: string
   type: ToastType
   duration?: number
+}
+
+export type TaskDialogMode = 'create' | 'edit'
+
+export interface TaskFormDialogProps {
+  open: boolean
+  mode: TaskDialogMode
+  task?: Task
+  onClose: () => void
+  onSubmit: (data: TaskFormData) => Promise<void>
 }
