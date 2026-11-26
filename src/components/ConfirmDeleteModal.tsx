@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useTaskContext } from '../hooks/useTaskContext'
-import './TaskDetailsModal.scss'
+import './ConfirmDeleteModal.scss'
 
 export function ConfirmDeleteModal(): JSX.Element | null {
   const { deletingTask, setDeletingTask, confirmDelete } = useTaskContext()

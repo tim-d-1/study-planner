@@ -2,22 +2,28 @@ import { httpClient } from '../api/httpClient'
 import type { ApiTodo, GetTasksParams, TodosApiResponse } from '../types/api'
 import type { Priority, Task, TaskFormData } from '../types/task'
 
-const metadataStore = new Map<
-  number,
-  { description?: string; category?: string; priority?: Priority }
->()
+interface ClientTaskMetadata {
+  description?: string
+  category?: string
+  priority?: Priority
+  createdBy?: string
+  createdAt?: string
+}
 
+const metadataStore = new Map<number, ClientTaskMetadata>()
 const clientCreatedTasks = new Map<number, Task>()
 
-function toTask(dto: ApiTodo, metadata?: { description?: string; category?: string; priority?: Priority }): Task {
+function toTask(dto: ApiTodo, metadata?: ClientTaskMetadata): Task {
   return {
     id: dto.id,
     title: dto.todo,
     description: metadata?.description || '',
     completed: dto.completed,
     priority: metadata?.priority || 'medium',
-    category: metadata?.category || 'General',
-    userId: dto.userId
+    category: metadata?.category || 'Загальне',
+    userId: dto.userId,
+    createdBy: metadata?.createdBy || (dto.userId === 1 ? 'Emily Johnson (emilys)' : `Користувач №${dto.userId}`),
+    createdAt: metadata?.createdAt || '2026-11-20'
   }
 }
 
@@ -29,7 +35,7 @@ export interface TaskRepository {
     limit: number
   }>
   getById(id: number, options?: { signal?: AbortSignal }): Promise<Task>
-  create(data: TaskFormData): Promise<Task>
+  create(data: TaskFormData, createdBy?: string): Promise<Task>
   update(id: number, data: Partial<Task>): Promise<Task>
   delete(id: number): Promise<void>
 }
@@ -83,7 +89,7 @@ class DummyJsonTaskRepository implements TaskRepository {
     return toTask(response, metadataStore.get(id))
   }
 
-  public async create(data: TaskFormData): Promise<Task> {
+  public async create(data: TaskFormData, createdBy?: string): Promise<Task> {
     const response = await httpClient.post<ApiTodo>('/todos/add', {
       todo: data.title,
       completed: false,
@@ -91,6 +97,8 @@ class DummyJsonTaskRepository implements TaskRepository {
     })
 
     const uniqueId = clientCreatedTasks.has(response.id) || response.id === 255 ? Date.now() : response.id
+    const creator = createdBy || 'Emily Johnson (emilys)'
+    const now = new Date().toISOString().split('T')[0]
 
     const task: Task = {
       id: uniqueId,
@@ -99,13 +107,17 @@ class DummyJsonTaskRepository implements TaskRepository {
       completed: false,
       priority: data.priority,
       category: data.category,
-      userId: response.userId
+      userId: response.userId,
+      createdBy: creator,
+      createdAt: now
     }
 
     metadataStore.set(uniqueId, {
       description: data.description,
       category: data.category,
-      priority: data.priority
+      priority: data.priority,
+      createdBy: creator,
+      createdAt: now
     })
 
     clientCreatedTasks.set(uniqueId, task)
@@ -123,7 +135,9 @@ class DummyJsonTaskRepository implements TaskRepository {
       metadataStore.set(id, {
         description: updated.description,
         category: updated.category,
-        priority: updated.priority
+        priority: updated.priority,
+        createdBy: updated.createdBy,
+        createdAt: updated.createdAt
       })
       return updated
     }
@@ -139,10 +153,12 @@ class DummyJsonTaskRepository implements TaskRepository {
     const response = await httpClient.put<ApiTodo>(`/todos/${id}`, apiPayload)
 
     const existingMeta = metadataStore.get(id) || {}
-    const updatedMeta = {
+    const updatedMeta: ClientTaskMetadata = {
       description: data.description !== undefined ? data.description : existingMeta.description,
       category: data.category !== undefined ? data.category : existingMeta.category,
-      priority: data.priority !== undefined ? data.priority : existingMeta.priority
+      priority: data.priority !== undefined ? data.priority : existingMeta.priority,
+      createdBy: existingMeta.createdBy || 'Emily Johnson (emilys)',
+      createdAt: existingMeta.createdAt || '2026-11-20'
     }
     metadataStore.set(id, updatedMeta)
 

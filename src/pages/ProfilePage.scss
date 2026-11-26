@@ -1,0 +1,112 @@
+@use '../styles/variables' as *;
+
+.profile-page {
+  display: flex;
+  justify-content: center;
+  padding: 1rem 0;
+
+  &__card {
+    background: $color-surface;
+    border: 1px solid $color-border;
+    border-radius: 6px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 540px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid $color-border;
+  }
+
+  &__avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid $color-primary;
+    background: #e2e8f0;
+  }
+
+  &__user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__name {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0;
+    color: $color-text;
+  }
+
+  &__username {
+    font-size: 0.9rem;
+    color: $color-text-muted;
+    margin: 0;
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px dashed #e2e8f0;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__label {
+    font-size: 0.875rem;
+    color: $color-text-muted;
+    font-weight: 500;
+  }
+
+  &__value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $color-text;
+
+    &--badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      background: #dcfce7;
+      color: $color-success;
+      font-size: 0.85rem;
+    }
+  }
+
+  &__actions {
+    padding-top: 1rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  &__logout-btn {
+    padding: 0.625rem 1.25rem;
+    border: 1px solid $color-danger;
+    border-radius: 4px;
+    background: $color-danger;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

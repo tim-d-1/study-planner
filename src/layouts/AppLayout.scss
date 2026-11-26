@@ -1,0 +1,116 @@
+@use '../styles/variables' as *;
+
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: $color-bg;
+
+  &__header {
+    background: $color-surface;
+    border-bottom: 1px solid $color-border;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  &__header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  &__brand {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  &__title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0;
+    color: $color-text;
+  }
+
+  &__subtitle {
+    font-size: 0.8rem;
+    color: $color-text-muted;
+    margin: 0;
+  }
+
+  &__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  &__link {
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: $color-text;
+    border: 1px solid transparent;
+
+    &:hover {
+      background: $color-bg;
+    }
+
+    &--active {
+      background: $color-primary;
+      color: #ffffff;
+      font-weight: 600;
+
+      &:hover {
+        background: $color-primary;
+      }
+    }
+  }
+
+  &__auth {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__user-badge {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $color-text;
+    padding: 0.25rem 0.5rem;
+    background: #e2e8f0;
+    border-radius: 4px;
+  }
+
+  &__logout-btn {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid $color-danger;
+    border-radius: 4px;
+    background: transparent;
+    color: $color-danger;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: $color-danger;
+      color: #ffffff;
+    }
+  }
+
+  &__main {
+    flex: 1;
+    max-width: 900px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+    box-sizing: border-box;
+  }
+}

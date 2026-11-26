@@ -1,32 +1,47 @@
-# Study Planner (Lab 10)
+# Study Planner (Lab 11)
 
-Навчальний застосунок для планування навчальних завдань, розширений у межах Лабораторної роботи №10 із інтеграцією REST API, реалізацією API layer, Repository Pattern, пагінації, асинхронних станів та скасування HTTP-запитів через AbortController.
+Багатосторінковий SPA-застосунок для планування навчальних завдань на базі React 19 та React Router, розширений у межах Лабораторної роботи №11 із застосуванням Declarative Mode маршрутизації, валідації форм через React Hook Form + Zod, автентифікації та авторизації з JWT токенами, query params та route params.
 
 ## Технологічний стек
 
 - React 19
 - TypeScript 5
 - Vite 6
+- React Router 7 (React Router v7 / v8 Declarative Mode)
+- React Hook Form
+- Zod
 - SCSS (BEM)
 - ESLint 9
-- DummyJSON Todos API (`https://dummyjson.com/todos`)
+- DummyJSON API (Todos & Auth)
+
+## Маршрути застосунку (Declarative Mode)
+
+- `/` — автоматичний редирект на `/tasks`
+- `/tasks` — список завдань із фільтрами в query params, пошуком, пагінацією та кнопкою створення «+»
+- `/tasks/:taskId` — сторінка деталей завдання з route params, кнопками редагування та видалення
+- `/login` — сторінка входу з валідацією форми React Hook Form + Zod
+- `/profile` — захищений маршрут (Protected Route), доступний лише після успішної автентифікації
+- `*` — сторінка 404 (NotFoundPage)
 
 ## Архітектура та функціонал
 
-- `src/api/httpClient.ts`: базовий HTTP-клієнт над Fetch API з підтримкою базового URL із змінних оточення, централізованою обробкою помилок (`HttpError`), автоматичним парсингом JSON та підтримкою `AbortSignal`.
-- `src/repositories/taskRepository.ts`: реалізація Repository Pattern для роботи з задачами (`getAll`, `getById`, `create`, `update`, `delete`). Виконує маппінг між DTO (`ApiTodo`) та доменною моделлю (`Task`), приховує деталі ендпоінтів від UI.
-- `src/context/TaskContext.tsx`: провайдер для координації server state та UI-стану, оптимістичного оновлення статусу виконання, синхронізації `document.title` та керування сповіщеннями.
-- `src/components/TaskList.tsx`: відображення списку з обробкою станів: Loading (спінер), Error (повідомлення з кнопкою «Спробувати ще»), Empty («Завдань не знайдено») та Success.
-- `src/components/TaskDetailsModal.tsx`: модальне вікно для перегляду деталей окремого завдання через `taskRepository.getById(id)` з можливістю скасування запиту через `AbortController`.
-- `src/components/ConfirmDeleteModal.tsx`: модальне вікно підтвердження видалення завдання (без використання системного `alert`).
-- `src/components/Pagination.tsx`: компонент пагінації з автоматичним скасуванням незавершеного попереднього запиту при перемиканні сторінок.
-- `src/components/TaskFilters.tsx`: фільтрація за статусом та поле швидкого пошуку із вбудованим debounce.
-- `src/components/TaskForm.tsx`: форма додавання та редагування завдань з валідацією та індикатором збереження.
-- `src/components/Toast.tsx`: спливаючі повідомлення для інформування про успішні операції та помилки.
+- `src/layouts/AppLayout.tsx`: спільний каркас сторінок із адаптивною шапкою, навігаційними посиланнями (`NavLink`), статусом користувача та кнопкою швидкого виходу.
+- `src/routes/ProtectedRoute.tsx`: декларативний захисний wrapper-компонент, що перенаправляє неавторизованих користувачів на `/login` зі збереженням попереднього маршруту в `location.state`.
+- `src/context/AuthContext.tsx`: контекст сесії користувача, відновлення збереженої сесії через `localStorage` та запит до `/auth/me`, збереження `accessToken`.
+- `src/api/httpClient.ts`: автоматична передача заголовка `Authorization: Bearer <token>` для всіх авторизованих запитів.
+- `src/schemas/authSchema.ts` та `src/schemas/taskSchema.ts`: схеми валідації Zod для форм авторизації та завдань.
+- `src/components/TaskFormDialog.tsx`: єдиний універсальний діалоговий компонент для створення завдань (зі сторінки `/tasks`) та редагування (зі сторінки `/tasks/:taskId`).
+- `src/pages/TasksPage.tsx`: перенесення фільтрів (`status`, `priority`, `q`, `page`) у URL query params зі збереженням після оновлення сторінки.
+- `src/pages/TaskDetailsPage.tsx`: перегляд деталей завдання за динамічним ідентифікатором із відображенням метаданих `createdBy` та `createdAt`.
+
+## Тестові дані для входу
+
+- Ім’я користувача: `emilys`
+- Пароль: `emilyspass`
 
 ## Змінні середовища
 
-Файл `.env` (створюється локально на основі `.env.example`):
+Файл `.env`:
 
 ```env
 VITE_API_URL=https://dummyjson.com
